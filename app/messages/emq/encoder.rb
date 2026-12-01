@@ -75,8 +75,7 @@ module Emq
     def http_get(uri)
       request = Net::HTTP::Get.new(uri)
       request.basic_auth(@username, @password) if credentials?
-      Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https',
-                                          verify_mode: OpenSSL::SSL::VERIFY_NONE) do |http|
+      Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https') do |http|
         http.request(request)
       end
     end
