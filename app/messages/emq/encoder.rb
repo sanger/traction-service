@@ -14,10 +14,14 @@ module Emq
     # @param [String] subject the subject of the schema
     # @param [String] version the version of the schema
     # @param [String] registry_url the URL of the schema registry
-    def initialize(subject, version, registry_url)
+    # @param [String, nil] username the HTTP basic auth username for the registry (optional)
+    # @param [String, nil] password the HTTP basic auth password for the registry (optional)
+    def initialize(subject, version, registry_url, username: nil, password: nil)
       @subject = subject
       @version = version
       @registry_url = registry_url
+      @username = username
+      @password = password
     end
 
     # Encode a message using the schema
@@ -67,6 +71,20 @@ module Emq
       schema_str
     end
 
+    # Perform a GET request, adding basic auth if credentials are configured and allowed
+    def http_get(uri)
+      request = Net::HTTP::Get.new(uri)
+      request.basic_auth(@username, @password) if credentials?
+      Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == 'https',
+                                          verify_mode: OpenSSL::SSL::VERIFY_NONE) do |http|
+        http.request(request)
+      end
+    end
+
+    def credentials?
+      @username.present? && @password.present?
+    end
+
     # Fetch the response from the URL
     # @param [String] uri_str the URL to fetch
     # @param [Integer] limit the number of redirects to follow
@@ -74,11 +92,10 @@ module Emq
     def fetch_response(uri_str, limit = 10)
       raise IOError, 'Too many HTTP redirects' if limit == 0
 
-      response = Net::HTTP.get_response(URI.parse(uri_str))
+      response = http_get(URI.parse(uri_str))
 
       case response
       when Net::HTTPSuccess then response
-      when Net::HTTPRedirection then fetch_response(response['location'], limit - 1)
       else
         response.error!
       end

@@ -56,7 +56,7 @@ module Emq
       message_builder_class = message_builder_config_obj.message_class.to_s.constantize
 
       # Create a validator and sender for the subject and version
-      encoder = Emq::Encoder.new(subject, version, bunny_config.amqp.schemas.registry_url)
+      encoder = build_encoder(subject, version)
       sender = Emq::Sender.new(bunny_config.amqp.broker, subject, version)
 
       begin
@@ -89,6 +89,14 @@ module Emq
     end
 
     private
+
+    # Build an encoder, passing the optional registry basic auth credentials from the config
+    def build_encoder(subject, version)
+      schemas = bunny_config.amqp.schemas
+      Emq::Encoder.new(subject, version, schemas.registry_url,
+                       username: (schemas.username if schemas.key?(:username)),
+                       password: (schemas.password if schemas.key?(:password)))
+    end
 
     # Get the message builder configuration for the schema key and version
     # @param [Object] message_config the pipeline configuration to get the message builder
