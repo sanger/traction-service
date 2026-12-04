@@ -18,6 +18,8 @@ default: &default
       exchange: 'traction'
     schemas:
       registry_url: 'https://redpanda.uat.psd.sanger.ac.uk/subjects/'
+      username: 'registry-user' # HTTP basic auth for the schema registry (optional)
+      password: 'registry-password'
       subjects:
         volume_tracking:
           subject: 'create-aliquot-in-mlwh'
