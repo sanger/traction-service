@@ -225,6 +225,8 @@ Make sure you've set up the infrastructure locally before proceeding with this s
             exchange: "traction"
             schemas:
             registry_url: 'http://localhost:8081/subjects/' # (2)
+            username: 'registry-user' # optional HTTP basic auth for the registry
+            password: 'registry-password'
             subjects:
                 volume_tracking:
                 subject: 'create-aliquot-in-mlwh'
