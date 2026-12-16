@@ -40,6 +40,31 @@ RSpec.describe Emq::Encoder do
       end
     end
 
+    context 'when basic auth credentials are provided' do
+      let(:encoder) { described_class.new(schema_subject, schema_version, registry_url, username: 'user', password: 'pass') }
+      let(:url) { "#{registry_url}#{schema_subject}/versions/#{schema_version}" }
+
+      before { allow(File).to receive(:exist?).and_return(false) }
+
+      it 'sends the basic auth header to the registry' do
+        stub = stub_request(:get, url).with(basic_auth: %w[user pass])
+                                      .to_return(status: 200, body: volume_tracking_avro_response)
+        encoder.encode_message(message_data)
+        expect(stub).to have_been_requested
+      end
+    end
+
+    context 'when no credentials are provided' do
+      it 'sends no Authorization header' do
+        allow(File).to receive(:exist?).and_return(false)
+        stub = stub_request(:get, "#{registry_url}#{schema_subject}/versions/#{schema_version}")
+               .with { |req| req.headers['Authorization'].nil? }
+               .to_return(status: 200, body: volume_tracking_avro_response)
+        encoder.encode_message(message_data)
+        expect(stub).to have_been_requested
+      end
+    end
+
     context 'when the schema cannot be fetched' do
       before do
         # Mock HTTP requests to the schema registry
